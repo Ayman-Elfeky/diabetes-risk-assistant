@@ -18,7 +18,7 @@ User Query (Streamlit UI - app.py)
        ▼
 ┌─────────────────────────────────────────┐
 │        LangGraph ReAct Agent Loop       │
-│  (Gemini 2.5 Flash / Local Qwen3:4b)    │
+│  (Gemini 3.5 Flash Lite / Local Qwen3:4b)    │
 └──────┬─────────────┬─────────────┬──────┘
        │             │             │
        ▼             ▼             ▼
@@ -68,7 +68,7 @@ diabetes_agent/
 ### 1. Prerequisites
 * **Python 3.10+** (tested on Python 3.13)
 * **Ollama** installed locally with `nomic-embed-text` pulled
-* **Google AI Studio API Key** (for `gemini-2.5-flash` reasoning, or local Ollama `qwen3:4b`)
+* **Google AI Studio API Key** (for `gemini-3.5-flash-lite` reasoning, or local Ollama `qwen3:4b`)
 * **Neo4j AuraDB** instance (URI, username, and password)
 
 ---
