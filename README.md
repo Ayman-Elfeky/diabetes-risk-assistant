@@ -45,11 +45,12 @@ diabetes_agent/
 │   ├── diabetes_prediction_dataset.csv
 │   └── guidelines.txt          # Curated ADA & CDC clinical guidelines
 ├── docs/
-│   └── test_logs.md            # Exported agent execution trace logs
+│   └── test_logs.md            # Downloaded agent execution trace logs
 ├── scripts/
 │   ├── train_ml.py             # Trains and evaluates the Random Forest model
 │   ├── ingest_vector.py        # Chunks and embeds guidelines into ChromaDB
-│   └── seed_graph.py           # Populates Neo4j AuraDB from seed_neo4j.cypher
+│   ├── seed_graph.py           # Populates Neo4j AuraDB from seed_neo4j.cypher
+│   └── generate_architecture.py # Regenerates docs/architecture.png
 ├── tools/
 │   ├── ml_tool.py              # LangChain tool wrapper for tabular ML inference
 │   ├── vector_tool.py          # LangChain tool wrapper for ChromaDB similarity search
@@ -142,4 +143,4 @@ python scripts/generate_architecture.py
 ### 7. Generate `docs/test_logs.md` (Deliverable #5)
 1. Run `python -m streamlit run app.py`.
 2. Click all four sidebar scenario buttons (`1` through `4`) so each tool path executes and logs its trace.
-3. Click **Download Trace Logs (.md)** in the sidebar and save the downloaded file into `docs/test_logs.md`.
+3. Click **Download Trace Logs (.md)** in the sidebar. The trace log is downloaded after the four scenarios run; save that downloaded file as `docs/test_logs.md`.
