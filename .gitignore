@@ -1,0 +1,27 @@
+# Environment variables & secrets (keep .env.example tracked)
+.env
+.env.local
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Streamlit local cache
+.streamlit/secrets.toml
+
+# Temporary scratch files
+test.py
