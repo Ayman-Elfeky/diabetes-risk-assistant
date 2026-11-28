@@ -1,0 +1,21 @@
+Diabetes Overview and Types
+Diabetes mellitus is a chronic metabolic disorder characterized by elevated blood glucose levels. Type 2 diabetes occurs when the body develops insulin resistance or the pancreas cannot produce enough insulin to maintain normal blood sugar. Prediabetes is an intermediate stage where blood glucose levels are elevated above normal ranges but remain below the diagnostic threshold for Type 2 diabetes, carrying a high risk of progression if untreated. Type 1 diabetes is an autoimmune condition in which the immune system destroys insulin-producing beta cells in the pancreas, resulting in little to no insulin production. Gestational diabetes develops during pregnancy and increases future lifetime risk of Type 2 diabetes.
+
+Diagnostic Criteria and Screening Thresholds (ADA & CDC)
+Healthcare providers use four standardized laboratory tests to screen for and diagnose prediabetes and diabetes:
+- HbA1c Test (Glycated Hemoglobin): Reflects average blood glucose over the past 2 to 3 months without requiring fasting. An HbA1c below 5.7% is normal, 5.7% to 6.4% indicates prediabetes, and 6.5% or higher indicates diabetes.
+- Fasting Plasma Glucose (FPG): Measures blood sugar after at least 8 hours of fasting. A fasting glucose below 100 mg/dL is normal, 100 to 125 mg/dL indicates prediabetes, and 126 mg/dL or higher indicates diabetes.
+- Oral Glucose Tolerance Test (OGTT): Measures blood glucose 2 hours after consuming a 75-gram glucose drink. A 2-hour reading below 140 mg/dL is normal, 140 to 199 mg/dL indicates prediabetes, and 200 mg/dL or higher indicates diabetes.
+- Random Plasma Glucose Test: A blood glucose reading of 200 mg/dL or higher at any time of day, accompanied by classic hyperglycemia symptoms (frequent urination, excessive thirst, unexplained weight loss, or blurred vision), indicates diabetes.
+
+Risk Factors and Screening Frequency
+Key risk factors for Type 2 diabetes include overweight or obesity (BMI of 25 kg/m² or higher), age 35 or older, high blood pressure (hypertension), cardiovascular or heart disease, smoking history, physical inactivity, and a family history of diabetes. According to American Diabetes Association (ADA) guidelines, routine screening should begin at age 35 for all adults, or earlier for adults with a BMI of 25 or higher who have at least one additional risk factor. Individuals with prediabetes should be retested annually, while those with normal results should be rescreened at least every 3 years.
+
+Type 2 Diabetes Prevention and Weight Management
+Evidence from the CDC National Diabetes Prevention Program shows that adults with prediabetes or elevated risk can reduce their risk of developing Type 2 diabetes by up to 58% through structured lifestyle intervention. Achieving and maintaining a modest weight loss of 5% to 7% of total body weight significantly lowers insulin resistance and improves fasting blood glucose and HbA1c levels.
+
+Physical Activity and Exercise Guidelines for Blood Sugar Control
+Regular physical activity improves insulin sensitivity by helping skeletal muscles absorb glucose more efficiently. Adults at risk for Type 2 diabetes should aim for at least 150 minutes per week of moderate-intensity aerobic exercise, such as brisk walking, cycling, or swimming, spread across at least 3 to 5 days. In addition to aerobic exercise, incorporating muscle-strengthening resistance training at least 2 days per week further enhances glucose uptake and metabolic health.
+
+Nutrition, Smoking Cessation, and Cardiovascular Risk Management
+A diabetes-preventive eating pattern emphasizes high-fiber non-starchy vegetables, whole grains, legumes, and lean proteins while minimizing refined sugars, sugar-sweetened beverages, and ultra-processed carbohydrates. Because hypertension, heart disease, and smoking compound vascular complications and insulin resistance, managing blood pressure, quitting smoking, and consulting a qualified healthcare professional for personalized medical evaluation are essential components of diabetes prevention.
