@@ -135,10 +135,7 @@ python -m streamlit run app.py
 Open `http://localhost:8501` in your browser. You can use the sidebar demo presets or type custom prompts in the chat bar, and inspect per-iteration JSON execution traces.
 
 ### 6. Generate the Architecture Diagram
-The committed diagram is `docs/architecture.png`. To regenerate it:
-```powershell
-python scripts/generate_architecture.py
-```
+The committed diagram is `docs/data-science-architecture.png`. 
 
 ### 7. Generate `docs/test_logs.md` (Deliverable #5)
 1. Run `python -m streamlit run app.py`.
