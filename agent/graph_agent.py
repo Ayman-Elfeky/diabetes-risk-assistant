@@ -5,6 +5,8 @@ for at most MAX_ITERATIONS decision steps, then gives a final answer.
 """
 import json
 import operator
+from datetime import datetime
+from pathlib import Path
 from typing import Annotated, TypedDict
 
 from langchain_core.messages import AIMessage, SystemMessage
@@ -18,6 +20,7 @@ from tools.ml_tool import predict_diabetes_risk
 from tools.vector_tool import search_diabetes_guidelines
 
 MAX_ITERATIONS = 5
+LOG_FILE = Path("logs/agent_log.txt")      # every run is also appended to this file
 
 
 class AgentState(TypedDict):
@@ -42,8 +45,12 @@ Tools (use only the ones the question needs; you may call several at once):
    Required: age, bmi, hba1c, gender. Optional: hypertension, heart_disease, smoking_history.
    - If a required value is missing, ask the user for it instead of calling the tool. Never guess.
    - In the answer, give the predicted class, all three probabilities and the ADA HbA1c category.
-     If the model raised the risk above the HbA1c category, explain that the user's other risk
-     factors caused this. If an optional value was not given, say which default was assumed.
+     If the model raised the risk above the HbA1c category, explain that the model learned from
+     NHANES population data: other risk factors (such as age, BMI or high blood pressure) can raise
+     its estimate, and the data includes people already treated for diabetes, whose HbA1c is lowered
+     by medication, so the model can overestimate risk for someone not on treatment. The ADA category
+     from the lab value remains the clinical reference. If an optional value was not given, say which
+     default was assumed.
 2. search_diabetes_guidelines: guidance on diagnostic thresholds, screening, prevention, exercise,
    nutrition, next steps after a result, and limits of HbA1c.
 3. query_medical_graph: exact facts about how conditions, risk factors, symptoms and screening
@@ -53,7 +60,10 @@ Rules:
 - Use only facts and numbers that appear in tool results. Never invent values, thresholds or sources.
 - If a tool returns an error or finds nothing, say so plainly and continue with what you have.
 - When you have enough information, stop calling tools and answer.
-- Say which source each key fact came from (risk model, guidelines, or knowledge graph).
+- Do not answer from general knowledge. If the tool results do not cover part of the question,
+  say that the available sources do not cover it.
+- Label each fact with the tool that returned it in this conversation: [Risk model], [Guidelines]
+  or [Knowledge graph]. Never label a fact with a tool that did not return it.
 - End with one sentence saying this is educational information, not a diagnosis, and that a
   healthcare professional should confirm any result."""
 
@@ -77,25 +87,42 @@ def short(text: str, limit: int = 300) -> str:
     return text if len(text) <= limit else text[:limit] + " ..."
 
 
+def log(line: str = "") -> None:
+    """Print a log line and also append it to logs/agent_log.txt, so no run is lost."""
+    print(line)
+    try:
+        LOG_FILE.parent.mkdir(exist_ok=True)
+        with LOG_FILE.open("a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass                                        # logging must never break the agent
+
+
 def agent_node(state: AgentState):
     iteration = state.get("iteration_count", 0) + 1
     messages = [SystemMessage(content=SYSTEM_PROMPT)] + state["messages"]
 
+    if iteration == 1 and state["messages"]:                         # new question -> log a header
+        question = text_of(state["messages"][-1].content)
+        log(f"\n===== {datetime.now():%Y-%m-%d %H:%M:%S} | QUESTION: {question}")
+
     if iteration > MAX_ITERATIONS:                                   # limit reached -> forced answer
         response = llm_final.invoke(messages + [SystemMessage(content=WRAP_UP)])
-        print(f"\n[Iteration {iteration}] action=forced_final_answer (limit of {MAX_ITERATIONS} reached)")
+        log(f"\n[Iteration {iteration}] action=forced_final_answer (limit of {MAX_ITERATIONS} reached)")
+        log(f"  answer: {short(text_of(response.content))}")
         return {"messages": [response], "iteration_count": iteration}
 
     response = llm_with_tools.invoke(messages)                       # normal decision step
     reasoning = text_of(response.content)
     if response.tool_calls:
-        print(f"\n[Iteration {iteration}] action=call_tools")
+        log(f"\n[Iteration {iteration}] action=call_tools")
         if reasoning:
-            print(f"  reasoning: {reasoning}")
+            log(f"  reasoning: {reasoning}")
         for call in response.tool_calls:
-            print(f"  tool input  -> {call['name']}({json.dumps(call['args'])})")
+            log(f"  tool input  -> {call['name']}({json.dumps(call['args'])})")
     else:
-        print(f"\n[Iteration {iteration}] action=respond (final answer or question to the user)")
+        log(f"\n[Iteration {iteration}] action=respond (final answer or question to the user)")
+        log(f"  answer: {short(reasoning)}")
     return {"messages": [response], "iteration_count": iteration}
 
 
@@ -103,7 +130,7 @@ def tools_node(state: AgentState):
     result = tool_executor.invoke(state)            # LangGraph's ToolNode runs every requested tool
     new_results = []
     for msg in result["messages"]:                  # one ToolMessage per tool call
-        print(f"  tool output <- {msg.name}: {short(str(msg.content))}")
+        log(f"  tool output <- {msg.name}: {short(str(msg.content))}")
         try:
             output = json.loads(msg.content)
         except (json.JSONDecodeError, TypeError):

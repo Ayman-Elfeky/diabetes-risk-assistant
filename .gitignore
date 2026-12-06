@@ -26,3 +26,6 @@ Thumbs.db
 # Temporary scratch files
 test.py
 data/nhanes_raw/
+
+# Agent run logs (written automatically by agent/graph_agent.py)
+logs/
