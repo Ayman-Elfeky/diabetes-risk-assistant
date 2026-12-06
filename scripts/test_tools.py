@@ -3,6 +3,7 @@ import json
 
 from tools.ml_tool import predict_diabetes_risk
 from tools.vector_tool import search_diabetes_guidelines
+from tools.graph_tool import query_medical_graph
 
 
 def show(title, result):
@@ -30,3 +31,15 @@ show("Vector: one high result - is it a diagnosis? (should find the new section)
      search_diabetes_guidelines.invoke({"query": "my HbA1c was 6.7 once, do I definitely have diabetes?"}))
 show("Vector: empty query -> must return an error",
      search_diabetes_guidelines.invoke({"query": "   "}))
+
+# ---- Graph tool (Neo4j) ----
+show("Graph: Prediabetes",
+     query_medical_graph.invoke({"entity": "Prediabetes"}))
+show("Graph: HbA1c (should include the threshold)",
+     query_medical_graph.invoke({"entity": "HbA1c"}))
+show("Graph: Hypertension (direction must read risk factor -> condition)",
+     query_medical_graph.invoke({"entity": "Hypertension"}))
+show("Graph: unknown entity -> success with an empty list, not an error",
+     query_medical_graph.invoke({"entity": "Banana"}))
+show("Graph: empty entity -> error",
+     query_medical_graph.invoke({"entity": "  "}))
