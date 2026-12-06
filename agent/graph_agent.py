@@ -1,56 +1,129 @@
+"""
+LangGraph agent: an LLM that decides, step by step, which tool to call
+(ML risk model, ChromaDB guideline search, Neo4j knowledge graph),
+for at most MAX_ITERATIONS decision steps, then gives a final answer.
+"""
 import json
+import operator
 from typing import Annotated, TypedDict
+
 from langchain_core.messages import AIMessage, SystemMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
+
 from agent.llm_config import get_llm
 from tools.graph_tool import query_medical_graph
 from tools.ml_tool import predict_diabetes_risk
 from tools.vector_tool import search_diabetes_guidelines
 
-class AgentState(TypedDict):
-    messages: Annotated[list, add_messages]
-    iteration_count: int
-    
-tools = [predict_diabetes_risk, search_diabetes_guidelines, query_medical_graph]
-llm = get_llm().bind_tools(tools)
+MAX_ITERATIONS = 5
 
-SYSTEM_PROMPT = """You are an educational Diabetes Risk Assessment Assistant.
-Select tools dynamically based on what the user needs:
-- predict_diabetes_risk: requires age, bmi, hba1c_level, and blood_glucose_level (plus optional hypertension, heart_disease, gender, smoking_history). If core metrics are missing, ask the user before predicting.
-- search_diabetes_guidelines: for prevention, lifestyle, and diagnostic threshold explanations.
-- query_medical_graph: for structured relationships between conditions, symptoms, risk factors, and screening tests.
-Base your response strictly on tool results, never invent values, and include a brief educational disclaimer."""
+
+class AgentState(TypedDict):
+    messages: Annotated[list, add_messages]        # conversation: user, LLM and tool messages
+    tool_results: Annotated[list, operator.add]    # every tool result for this question, in order
+    iteration_count: int                           # LLM decision steps used so far
+
+
+tools = [predict_diabetes_risk, search_diabetes_guidelines, query_medical_graph]
+llm_with_tools = get_llm().bind_tools(tools)                      # normal steps: may call tools
+try:
+    llm_final = get_llm().bind_tools(tools, tool_choice="none")   # wrap-up: tools visible, calling forbidden
+except Exception:
+    llm_final = get_llm()                                         # fallback (e.g. local model)
+tool_executor = ToolNode(tools)
+
+SYSTEM_PROMPT = """You are an educational Diabetes Risk Assessment Assistant. You help adults
+understand their diabetes risk and related medical guidance. You do not diagnose.
+
+Tools (use only the ones the question needs; you may call several at once):
+1. predict_diabetes_risk: estimates the risk class (non-diabetic / prediabetic / diabetic).
+   Required: age, bmi, hba1c, gender. Optional: hypertension, heart_disease, smoking_history.
+   - If a required value is missing, ask the user for it instead of calling the tool. Never guess.
+   - In the answer, give the predicted class, all three probabilities and the ADA HbA1c category.
+     If the model raised the risk above the HbA1c category, explain that the user's other risk
+     factors caused this. If an optional value was not given, say which default was assumed.
+2. search_diabetes_guidelines: guidance on diagnostic thresholds, screening, prevention, exercise,
+   nutrition, next steps after a result, and limits of HbA1c.
+3. query_medical_graph: exact facts about how conditions, risk factors, symptoms and screening
+   tests are connected, including test thresholds. Pass one entity name, e.g. "Prediabetes".
+
+Rules:
+- Use only facts and numbers that appear in tool results. Never invent values, thresholds or sources.
+- If a tool returns an error or finds nothing, say so plainly and continue with what you have.
+- When you have enough information, stop calling tools and answer.
+- Say which source each key fact came from (risk model, guidelines, or knowledge graph).
+- End with one sentence saying this is educational information, not a diagnosis, and that a
+  healthcare professional should confirm any result."""
+
+WRAP_UP = f"""You have reached the maximum of {MAX_ITERATIONS} reasoning steps and cannot call more tools.
+Write your final answer now, using only the tool results above:
+1. Summarize what was found.
+2. Clearly list what remains unresolved or could not be checked.
+3. End with the educational disclaimer."""
+
+
+def text_of(content) -> str:
+    """Gemini may return text as a string or as a list of parts; keep only the text."""
+    if isinstance(content, str):
+        return content.strip()
+    return " ".join(p.get("text", "") for p in content
+                    if isinstance(p, dict) and p.get("type") == "text").strip()
+
+
+def short(text: str, limit: int = 300) -> str:
+    """Shorten long tool outputs so the console log stays readable."""
+    return text if len(text) <= limit else text[:limit] + " ..."
+
 
 def agent_node(state: AgentState):
     iteration = state.get("iteration_count", 0) + 1
     messages = [SystemMessage(content=SYSTEM_PROMPT)] + state["messages"]
-    
-    if iteration > 5:
-        wrap_up = SystemMessage(
-            content="Maximum 5 iterations reached. Provide a final answer summarizing what was found so far and clearly stating what remains unresolved."
-        )
-        final_msg = get_llm().invoke(messages + [wrap_up])
-        print(f"[Iteration {iteration}] Action: max_iterations_wrapup")
-        return {"messages": [final_msg], "iteration_count": iteration}
-    
-    response = llm.invoke(messages)
-    action = "tool_call" if response.tool_calls else "final_answer"
-    print(f"[Iteration {iteration} Action: {action} | Tool Calls: {json.dumps(response.tool_calls)}]")
+
+    if iteration > MAX_ITERATIONS:                                   # limit reached -> forced answer
+        response = llm_final.invoke(messages + [SystemMessage(content=WRAP_UP)])
+        print(f"\n[Iteration {iteration}] action=forced_final_answer (limit of {MAX_ITERATIONS} reached)")
+        return {"messages": [response], "iteration_count": iteration}
+
+    response = llm_with_tools.invoke(messages)                       # normal decision step
+    reasoning = text_of(response.content)
+    if response.tool_calls:
+        print(f"\n[Iteration {iteration}] action=call_tools")
+        if reasoning:
+            print(f"  reasoning: {reasoning}")
+        for call in response.tool_calls:
+            print(f"  tool input  -> {call['name']}({json.dumps(call['args'])})")
+    else:
+        print(f"\n[Iteration {iteration}] action=respond (final answer or question to the user)")
     return {"messages": [response], "iteration_count": iteration}
 
+
+def tools_node(state: AgentState):
+    result = tool_executor.invoke(state)            # LangGraph's ToolNode runs every requested tool
+    new_results = []
+    for msg in result["messages"]:                  # one ToolMessage per tool call
+        print(f"  tool output <- {msg.name}: {short(str(msg.content))}")
+        try:
+            output = json.loads(msg.content)
+        except (json.JSONDecodeError, TypeError):
+            output = msg.content
+        new_results.append({"iteration": state["iteration_count"], "tool": msg.name, "output": output})
+    return {"messages": result["messages"], "tool_results": new_results}
+
+
 def should_continue(state: AgentState):
-    last_msg = state["messages"][-1]
-    if state["iteration_count"] > 5:
+    if state["iteration_count"] > MAX_ITERATIONS:
         return END
-    if isinstance(last_msg, AIMessage) and last_msg.tool_calls:
+    last = state["messages"][-1]
+    if isinstance(last, AIMessage) and last.tool_calls:
         return "tools"
     return END
 
+
 workflow = StateGraph(AgentState)
 workflow.add_node("agent", agent_node)
-workflow.add_node("tools", ToolNode(tools))
+workflow.add_node("tools", tools_node)              # our wrapper instead of the bare ToolNode
 workflow.add_edge(START, "agent")
 workflow.add_conditional_edges("agent", should_continue, {"tools": "tools", END: END})
 workflow.add_edge("tools", "agent")

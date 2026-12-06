@@ -3,7 +3,7 @@ import os
 from datetime import datetime
 import streamlit as st
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-from agent.graph_agent import app
+from agent.graph_agent import MAX_ITERATIONS, app
 
 # ---------------------------------------------------------------------------
 # Page Configuration & Styling
@@ -98,11 +98,11 @@ with st.sidebar:
     llm_mode = (
         "Local Ollama (qwen3:4b)"
         if os.getenv("USE_LOCAL_LLM", "false").lower() == "true"
-        else "Google Gemini (gemini-3.5-flash-lite)"
+        else f"Google Gemini ({os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')})"
     )
     st.caption(f"**Reasoning LLM:** `{llm_mode}`")
     st.caption("**Embeddings:** `Ollama (nomic-embed-text)`")
-    st.caption("**Max Loop Cap:** `5 Iterations`")
+    st.caption(f"**Max Loop Cap:** `{MAX_ITERATIONS} Iterations`")
 
     st.divider()
     st.subheader("🧪 One-Click TA Demo Scenarios")
@@ -110,22 +110,24 @@ with st.sidebar:
 
     presets = {
         "1️⃣ ML Tool Only (Risk Score)": (
-            "Assess my diabetes risk: I am a 52-year-old male, BMI 31.4, "
-            "HbA1c 6.8%, blood glucose 168 mg/dL, I have hypertension, no heart disease, "
-            "and I am a former smoker."
+            "Assess my diabetes risk: I am a 52-year-old man, BMI 31.4, HbA1c 6.8%. "
+            "I have high blood pressure, no heart disease, and I am a former smoker."
         ),
         "2️⃣ Vector RAG Only (Guidelines)": (
-            "What are the ADA and CDC diagnostic thresholds for HbA1c and Fasting Plasma Glucose, "
-            "and what lifestyle changes prevent Type 2 diabetes?"
+            "What are the ADA diagnostic thresholds for HbA1c and fasting plasma glucose, "
+            "and what lifestyle changes help prevent type 2 diabetes?"
         ),
         "3️⃣ Graph RAG Only (Relationships)": (
-            "In the medical knowledge graph, what symptoms and screening tests are connected to "
-            "Type 2 Diabetes, and what risk factors increase risk for Prediabetes?"
+            "Using the medical knowledge graph: which symptoms and screening tests are linked to "
+            "type 2 diabetes, and which risk factors increase the risk of prediabetes?"
         ),
         "4️⃣ Multi-Tool Orchestration (All 3)": (
-            "I am 48 years old with a BMI of 29.5, HbA1c of 6.1%, blood glucose of 132 mg/dL, "
-            "and high blood pressure. Calculate my diabetes risk score, check the knowledge graph "
-            "for screening tests linked to Prediabetes, and give me prevention guidelines."
+            "I am a 48-year-old woman with a BMI of 29.5, HbA1c of 6.1% and high blood pressure. "
+            "Estimate my diabetes risk, check which screening tests are linked to prediabetes, "
+            "and tell me what I should do next."
+        ),
+        "5️⃣ Missing Information (Agent Asks)": (
+            "Can you calculate my diabetes risk? I'm a 40-year-old man and my BMI is 27."
         ),
     }
 
@@ -167,7 +169,7 @@ st.caption(
 )
 
 col1, col2, col3 = st.columns(3)
-col1.metric("Tool 1: Tabular ML", "Random Forest", "100k Clinical Records")
+col1.metric("Tool 1: Tabular ML", "Random Forest", "NHANES 2021-2023 (5,675 adults)")
 col2.metric("Tool 2: Vector Store", "ChromaDB", "ADA / CDC Guidelines")
 col3.metric("Tool 3: Knowledge Graph", "Neo4j AuraDB", "Condition-Symptom-Test Graph")
 
@@ -202,7 +204,7 @@ for msg in st.session_state.ui_messages:
 # Handle New User Input (Chat Box or Sidebar Preset)
 # ---------------------------------------------------------------------------
 user_input = st.chat_input(
-    "Ask about diabetes risk, clinical numbers (Age, BMI, HbA1c, Glucose), or prevention guidelines..."
+    "Ask about diabetes risk (age, BMI, HbA1c, gender), screening, or prevention guidelines..."
 )
 
 if st.session_state.pending_prompt:
@@ -228,6 +230,7 @@ if user_input:
         try:
             initial_state = {
                 "messages": st.session_state.lc_messages,
+                "tool_results": [],
                 "iteration_count": 0,
             }
 
@@ -265,7 +268,11 @@ if user_input:
                             )
                         else:
                             final_answer = extract_text_content(ai_msg.content)
-                            summary = "LLM synthesized final grounded response."
+                            if total_iterations > MAX_ITERATIONS:
+                                summary = (f"Iteration limit ({MAX_ITERATIONS}) reached: forced final "
+                                           "answer summarizing findings and unresolved points.")
+                            else:
+                                summary = "LLM synthesized final grounded response."
                             status_box.write(f"**Iteration {total_iterations} (`agent`):** {summary}")
                             trace_steps.append(
                                 {
