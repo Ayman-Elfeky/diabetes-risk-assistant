@@ -25,3 +25,4 @@ Thumbs.db
 
 # Temporary scratch files
 test.py
+data/nhanes_raw/
