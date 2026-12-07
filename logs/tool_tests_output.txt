@@ -1,0 +1,291 @@
+﻿
+=== ML: middle-aged, prediabetic HbA1c, several risk factors ===
+{
+  "status": "success",
+  "model_prediction": "prediabetic",
+  "probabilities": {
+    "non-diabetic": 0.018,
+    "prediabetic": 0.534,
+    "diabetic": 0.449
+  },
+  "ada_hba1c_category": "prediabetic",
+  "model_vs_ada": "model agrees with the HbA1c-only category",
+  "inputs_used": {
+    "age": 52.0,
+    "bmi": 31.4,
+    "hba1c": 6.1,
+    "hypertension": 1,
+    "heart_disease": 0,
+    "gender": "Male",
+    "smoking_history": "former"
+  },
+  "notes": [],
+  "disclaimer": "Educational estimate from a model trained on US NHANES 2021-2023 adults; not a diagnosis."
+}
+
+=== ML: healthy young adult (defaults used for the optional values) ===
+{
+  "status": "success",
+  "model_prediction": "non-diabetic",
+  "probabilities": {
+    "non-diabetic": 0.957,
+    "prediabetic": 0.041,
+    "diabetic": 0.002
+  },
+  "ada_hba1c_category": "non-diabetic",
+  "model_vs_ada": "model agrees with the HbA1c-only category",
+  "inputs_used": {
+    "age": 25.0,
+    "bmi": 22.0,
+    "hba1c": 5.1,
+    "hypertension": 0,
+    "heart_disease": 0,
+    "gender": "Female",
+    "smoking_history": "never"
+  },
+  "notes": [],
+  "disclaimer": "Educational estimate from a model trained on US NHANES 2021-2023 adults; not a diagnosis."
+}
+
+=== ML: HbA1c in diabetes range ===
+{
+  "status": "success",
+  "model_prediction": "diabetic",
+  "probabilities": {
+    "non-diabetic": 0.008,
+    "prediabetic": 0.08,
+    "diabetic": 0.912
+  },
+  "ada_hba1c_category": "diabetic",
+  "model_vs_ada": "model agrees with the HbA1c-only category",
+  "inputs_used": {
+    "age": 60.0,
+    "bmi": 29.0,
+    "hba1c": 7.4,
+    "hypertension": 0,
+    "heart_disease": 0,
+    "gender": "Female",
+    "smoking_history": "never"
+  },
+  "notes": [],
+  "disclaimer": "Educational estimate from a model trained on US NHANES 2021-2023 adults; not a diagnosis."
+}
+
+=== ML: invalid input (BMI 500, age 15) -> must return an error, not crash ===
+{
+  "status": "error",
+  "message": "age must be 20 or older (the model was trained on adults 20-80); bmi must be between 10 and 80"
+}
+
+=== Vector: HbA1c threshold for prediabetes ===
+{
+  "status": "success",
+  "query": "HbA1c threshold for prediabetes",
+  "passages": [
+    {
+      "rank": 1,
+      "section": "Diagnostic Criteria and Screening Thresholds (ADA & CDC)",
+      "text": "Diagnostic Criteria and Screening Thresholds (ADA & CDC)\nHealthcare providers use four standardized laboratory tests to screen for and diagnose prediabetes and diabetes:\n- HbA1c Test (Glycated Hemoglobin): Reflects average blood glucose over the past 2 to 3 months without requiring fasting. An HbA1c below 5.7% is normal, 5.7% to 6.4% indicates prediabetes, and 6.5% or higher indicates diabetes.\n- Fasting Plasma Glucose (FPG): Measures blood sugar after at least 8 hours of fasting. A fasting glucose below 100 mg/dL is normal, 100 to 125 mg/dL indicates prediabetes, and 126 mg/dL or higher indicates diabetes.\n- Oral Glucose Tolerance Test (OGTT): Measures blood glucose 2 hours after consuming a 75-gram glucose drink. A 2-hour reading below 140 mg/dL is normal, 140 to 199 mg/dL indicates prediabetes, and 200 mg/dL or higher indicates diabetes."
+    },
+    {
+      "rank": 2,
+      "section": "Diagnostic Criteria and Screening Thresholds (ADA & CDC)",
+      "text": "Diagnostic Criteria and Screening Thresholds (ADA & CDC)\n- Random Plasma Glucose Test: A blood glucose reading of 200 mg/dL or higher at any time of day, accompanied by classic hyperglycemia symptoms (frequent urination, excessive thirst, unexplained weight loss, or blurred vision), indicates diabetes."
+    },
+    {
+      "rank": 3,
+      "section": "Why Test Results Can Disagree and the Limits of HbA1c",
+      "text": "Why Test Results Can Disagree and the Limits of HbA1c\nHbA1c reflects average blood glucose over about three months, but some conditions make it unreliable, including pregnancy, iron-deficiency anemia, recent blood loss or transfusion, hemoglobin variants such as sickle cell trait, and advanced kidney disease. In these cases, blood glucose tests are preferred. Different tests can also disagree for the same person; when one test is in the diabetes range and another is not, the abnormal test should be repeated. People treated for diabetes may have an HbA1c below 6.5% because their treatment is working, and they still have diabetes. Risk estimates from scores or machine-learning models describe how likely diabetes is, based on patterns in population data; they cannot diagnose diabetes or replace laboratory testing and medical evaluation."
+    }
+  ]
+}
+
+=== Vector: different words, same meaning ===
+{
+  "status": "success",
+  "query": "how often should I get my blood sugar tested?",
+  "passages": [
+    {
+      "rank": 1,
+      "section": "Risk Factors and Screening Frequency",
+      "text": "Risk Factors and Screening Frequency\nKey risk factors for Type 2 diabetes include overweight or obesity (BMI of 25 kg/m\u00b2 or higher), age 35 or older, high blood pressure (hypertension), cardiovascular or heart disease, smoking history, physical inactivity, and a family history of diabetes. According to American Diabetes Association (ADA) guidelines, routine screening should begin at age 35 for all adults, or earlier for adults with a BMI of 25 or higher who have at least one additional risk factor. Individuals with prediabetes should be retested annually, while those with normal results should be rescreened at least every 3 years."
+    },
+    {
+      "rank": 2,
+      "section": "Physical Activity and Exercise Guidelines for Blood Sugar Control",
+      "text": "Physical Activity and Exercise Guidelines for Blood Sugar Control\nRegular physical activity improves insulin sensitivity by helping skeletal muscles absorb glucose more efficiently. Adults at risk for Type 2 diabetes should aim for at least 150 minutes per week of moderate-intensity aerobic exercise, such as brisk walking, cycling, or swimming, spread across at least 3 to 5 days. In addition to aerobic exercise, incorporating muscle-strengthening resistance training at least 2 days per week further enhances glucose uptake and metabolic health."
+    },
+    {
+      "rank": 3,
+      "section": "Why Test Results Can Disagree and the Limits of HbA1c",
+      "text": "Why Test Results Can Disagree and the Limits of HbA1c\nHbA1c reflects average blood glucose over about three months, but some conditions make it unreliable, including pregnancy, iron-deficiency anemia, recent blood loss or transfusion, hemoglobin variants such as sickle cell trait, and advanced kidney disease. In these cases, blood glucose tests are preferred. Different tests can also disagree for the same person; when one test is in the diabetes range and another is not, the abnormal test should be repeated. People treated for diabetes may have an HbA1c below 6.5% because their treatment is working, and they still have diabetes. Risk estimates from scores or machine-learning models describe how likely diabetes is, based on patterns in population data; they cannot diagnose diabetes or replace laboratory testing and medical evaluation."
+    }
+  ]
+}
+
+=== Vector: one high result - is it a diagnosis? (should find the new section) ===
+{
+  "status": "success",
+  "query": "my HbA1c was 6.7 once, do I definitely have diabetes?",
+  "passages": [
+    {
+      "rank": 1,
+      "section": "Why Test Results Can Disagree and the Limits of HbA1c",
+      "text": "Why Test Results Can Disagree and the Limits of HbA1c\nHbA1c reflects average blood glucose over about three months, but some conditions make it unreliable, including pregnancy, iron-deficiency anemia, recent blood loss or transfusion, hemoglobin variants such as sickle cell trait, and advanced kidney disease. In these cases, blood glucose tests are preferred. Different tests can also disagree for the same person; when one test is in the diabetes range and another is not, the abnormal test should be repeated. People treated for diabetes may have an HbA1c below 6.5% because their treatment is working, and they still have diabetes. Risk estimates from scores or machine-learning models describe how likely diabetes is, based on patterns in population data; they cannot diagnose diabetes or replace laboratory testing and medical evaluation."
+    },
+    {
+      "rank": 2,
+      "section": "Understanding Results and Next Steps",
+      "text": "Understanding Results and Next Steps\nA single result in the prediabetes or diabetes range is a reason to follow up, not a final diagnosis. Under ADA guidance, diabetes is confirmed by two abnormal results, either from two different tests on the same blood sample or from the same test repeated on another day, unless the person has clear symptoms of very high blood sugar. People with results in the prediabetes range should be offered a structured lifestyle program, such as the CDC National Diabetes Prevention Program, and be retested every year. People with results in the diabetes range should see a healthcare professional promptly for confirmation and a treatment plan. Anyone with severe thirst, frequent urination, unexplained weight loss, blurred vision, nausea, vomiting or confusion should seek medical care urgently."
+    },
+    {
+      "rank": 3,
+      "section": "Diagnostic Criteria and Screening Thresholds (ADA & CDC)",
+      "text": "Diagnostic Criteria and Screening Thresholds (ADA & CDC)\n- Random Plasma Glucose Test: A blood glucose reading of 200 mg/dL or higher at any time of day, accompanied by classic hyperglycemia symptoms (frequent urination, excessive thirst, unexplained weight loss, or blurred vision), indicates diabetes."
+    }
+  ]
+}
+
+=== Vector: empty query -> must return an error ===
+{
+  "status": "error",
+  "message": "query must not be empty"
+}
+
+=== Graph: Prediabetes ===
+{
+  "status": "success",
+  "entity": "Prediabetes",
+  "count": 8,
+  "relations": [
+    {
+      "source": "Prediabetes",
+      "source_type": "Condition",
+      "relationship": "CAN_PROGRESS_TO",
+      "target": "Type 2 Diabetes",
+      "target_type": "Condition"
+    },
+    {
+      "source": "Prediabetes",
+      "source_type": "Condition",
+      "relationship": "DIAGNOSED_BY",
+      "target": "Fasting Plasma Glucose (FPG)",
+      "target_type": "ScreeningTest",
+      "target_threshold": "Diabetes >= 126 mg/dL, Prediabetes 100-125 mg/dL"
+    },
+    {
+      "source": "Prediabetes",
+      "source_type": "Condition",
+      "relationship": "DIAGNOSED_BY",
+      "target": "HbA1c Test",
+      "target_type": "ScreeningTest",
+      "target_threshold": "Diabetes >= 6.5%, Prediabetes 5.7%-6.4%"
+    },
+    {
+      "source": "Prediabetes",
+      "source_type": "Condition",
+      "relationship": "DIAGNOSED_BY",
+      "target": "Oral Glucose Tolerance Test (OGTT)",
+      "target_type": "ScreeningTest",
+      "target_threshold": "Diabetes >= 200 mg/dL, Prediabetes 140-199 mg/dL"
+    },
+    {
+      "source": "Age 35 or Older",
+      "source_type": "RiskFactor",
+      "relationship": "INCREASES_RISK_OF",
+      "target": "Prediabetes",
+      "target_type": "Condition"
+    },
+    {
+      "source": "High BMI (Overweight or Obesity)",
+      "source_type": "RiskFactor",
+      "relationship": "INCREASES_RISK_OF",
+      "target": "Prediabetes",
+      "target_type": "Condition"
+    },
+    {
+      "source": "Hypertension (High Blood Pressure)",
+      "source_type": "RiskFactor",
+      "relationship": "INCREASES_RISK_OF",
+      "target": "Prediabetes",
+      "target_type": "Condition"
+    },
+    {
+      "source": "Physical Inactivity",
+      "source_type": "RiskFactor",
+      "relationship": "INCREASES_RISK_OF",
+      "target": "Prediabetes",
+      "target_type": "Condition"
+    }
+  ]
+}
+
+=== Graph: HbA1c (should include the threshold) ===
+{
+  "status": "success",
+  "entity": "HbA1c",
+  "count": 3,
+  "relations": [
+    {
+      "source": "Prediabetes",
+      "source_type": "Condition",
+      "relationship": "DIAGNOSED_BY",
+      "target": "HbA1c Test",
+      "target_type": "ScreeningTest",
+      "target_threshold": "Diabetes >= 6.5%, Prediabetes 5.7%-6.4%"
+    },
+    {
+      "source": "Type 1 Diabetes",
+      "source_type": "Condition",
+      "relationship": "DIAGNOSED_BY",
+      "target": "HbA1c Test",
+      "target_type": "ScreeningTest",
+      "target_threshold": "Diabetes >= 6.5%, Prediabetes 5.7%-6.4%"
+    },
+    {
+      "source": "Type 2 Diabetes",
+      "source_type": "Condition",
+      "relationship": "DIAGNOSED_BY",
+      "target": "HbA1c Test",
+      "target_type": "ScreeningTest",
+      "target_threshold": "Diabetes >= 6.5%, Prediabetes 5.7%-6.4%"
+    }
+  ]
+}
+
+=== Graph: Hypertension (direction must read risk factor -> condition) ===
+{
+  "status": "success",
+  "entity": "Hypertension",
+  "count": 2,
+  "relations": [
+    {
+      "source": "Hypertension (High Blood Pressure)",
+      "source_type": "RiskFactor",
+      "relationship": "INCREASES_RISK_OF",
+      "target": "Prediabetes",
+      "target_type": "Condition"
+    },
+    {
+      "source": "Hypertension (High Blood Pressure)",
+      "source_type": "RiskFactor",
+      "relationship": "INCREASES_RISK_OF",
+      "target": "Type 2 Diabetes",
+      "target_type": "Condition"
+    }
+  ]
+}
+
+=== Graph: unknown entity -> success with an empty list, not an error ===
+{
+  "status": "success",
+  "entity": "Banana",
+  "relations": [],
+  "note": "No graph relationships found for 'Banana'. Try a shorter or different name."
+}
+
+=== Graph: empty entity -> error ===
+{
+  "status": "error",
+  "message": "entity must not be empty"
+}

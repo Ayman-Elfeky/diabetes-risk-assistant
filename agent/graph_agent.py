@@ -106,7 +106,7 @@ def agent_node(state: AgentState):
         question = text_of(state["messages"][-1].content)
         log(f"\n===== {datetime.now():%Y-%m-%d %H:%M:%S} | QUESTION: {question}")
 
-    if iteration > MAX_ITERATIONS:                                   # limit reached -> forced answer
+    if iteration >= MAX_ITERATIONS:                                   # limit reached -> forced answer
         response = llm_final.invoke(messages + [SystemMessage(content=WRAP_UP)])
         log(f"\n[Iteration {iteration}] action=forced_final_answer (limit of {MAX_ITERATIONS} reached)")
         log(f"  answer: {short(text_of(response.content))}")
@@ -140,7 +140,7 @@ def tools_node(state: AgentState):
 
 
 def should_continue(state: AgentState):
-    if state["iteration_count"] > MAX_ITERATIONS:
+    if state["iteration_count"] >= MAX_ITERATIONS:
         return END
     last = state["messages"][-1]
     if isinstance(last, AIMessage) and last.tool_calls:

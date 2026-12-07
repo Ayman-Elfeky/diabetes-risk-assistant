@@ -29,6 +29,7 @@ st.markdown(
     .badge-ml { background-color: #dbeafe; color: #1e40af; }
     .badge-vec { background-color: #dcfce7; color: #166534; }
     .badge-graph { background-color: #f3e8ff; color: #6b21a8; }
+    .badge-failed { background-color: #fee2e2; color: #991b1b; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -42,6 +43,19 @@ TOOL_LABELS = {
     "search_diabetes_guidelines": ("Vector RAG (ChromaDB)", "badge-vec"),
     "query_medical_graph": ("Graph RAG (Neo4j AuraDB)", "badge-graph"),
 }
+
+
+def render_badges(tools, failed=()):
+    """HTML badges for the tools the agent called; tools whose calls all failed are shown in red."""
+    html = ""
+    for t in tools:
+        if t not in TOOL_LABELS:
+            continue
+        label, css = TOOL_LABELS[t]
+        if t in failed:
+            label, css = f"{label}: failed", "badge-failed"
+        html += f'<span class="tool-badge {css}">{label}</span>'
+    return html
 
 
 def extract_text_content(content) -> str:
@@ -60,7 +74,7 @@ def extract_text_content(content) -> str:
 
 
 def format_log_export(chat_history: list) -> str:
-    """Formats the full session trace into Markdown for docs/test_logs.md."""
+    """Formats the full session trace into Markdown for the Download Trace Logs button."""
     lines = [
         "# LangGraph Agent Execution Trace Log",
         f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
@@ -143,7 +157,7 @@ with st.sidebar:
         st.download_button(
             label="⬇️ Download Trace Logs (.md)",
             data=log_md,
-            file_name="test_logs.md",
+            file_name="agent_trace.md",
             mime="text/markdown",
             use_container_width=True,
         )
@@ -181,11 +195,7 @@ st.divider()
 for msg in st.session_state.ui_messages:
     with st.chat_message(msg["role"]):
         if msg.get("tools_used"):
-            badges_html = "".join(
-                f'<span class="tool-badge {TOOL_LABELS[t][1]}">{TOOL_LABELS[t][0]}</span>'
-                for t in msg["tools_used"]
-                if t in TOOL_LABELS
-            )
+            badges_html = render_badges(msg["tools_used"], msg.get("tools_failed", []))
             st.markdown(badges_html, unsafe_allow_html=True)
 
         if msg.get("trace"):
@@ -222,6 +232,8 @@ if user_input:
     with st.chat_message("assistant"):
         trace_steps = []
         tools_invoked = []
+        tools_ok = set()      # tools with at least one successful call
+        tools_error = set()   # tools with at least one call that returned status "error"
         final_answer = ""
         total_iterations = 0
 
@@ -268,7 +280,7 @@ if user_input:
                             )
                         else:
                             final_answer = extract_text_content(ai_msg.content)
-                            if total_iterations > MAX_ITERATIONS:
+                            if total_iterations >= MAX_ITERATIONS:
                                 summary = (f"Iteration limit ({MAX_ITERATIONS}) reached: forced final "
                                            "answer summarizing findings and unresolved points.")
                             else:
@@ -288,11 +300,20 @@ if user_input:
                             if isinstance(tool_msg, ToolMessage):
                                 t_name = tool_msg.name
                                 pretty_out = tool_msg.content
+                                ok = getattr(tool_msg, "status", None) != "error"
                                 try:
-                                    pretty_out = json.dumps(json.loads(tool_msg.content), indent=2)
+                                    parsed = json.loads(tool_msg.content)
+                                    pretty_out = json.dumps(parsed, indent=2)
+                                    if isinstance(parsed, dict) and parsed.get("status") == "error":
+                                        ok = False
                                 except Exception:
                                     pass
-                                summary = f"Executed `{t_name}` and returned structured JSON."
+                                if ok:
+                                    tools_ok.add(t_name)
+                                    summary = f"Executed `{t_name}` and returned structured JSON."
+                                else:
+                                    tools_error.add(t_name)
+                                    summary = f"Executed `{t_name}` and it returned an error."
                                 status_box.write(f"**Tool Output (`{t_name}`):**")
                                 status_box.code(pretty_out, language="json")
                                 trace_steps.append(
@@ -303,8 +324,10 @@ if user_input:
                                     }
                                 )
 
+            tools_failed = [t for t in tools_invoked if t in tools_error and t not in tools_ok]
+            failed_note = f" ({len(tools_failed)} failed)" if tools_failed else ""
             status_box.update(
-                label=f"✅ Completed in {total_iterations} iteration(s) | Tools used: {len(tools_invoked)}",
+                label=f"✅ Completed in {total_iterations} iteration(s) | Tools used: {len(tools_invoked)}{failed_note}",
                 state="complete",
                 expanded=False,
             )
@@ -314,11 +337,7 @@ if user_input:
 
             # Render Tool Badges & Final Answer
             if tools_invoked:
-                badges_html = "".join(
-                    f'<span class="tool-badge {TOOL_LABELS[t][1]}">{TOOL_LABELS[t][0]}</span>'
-                    for t in tools_invoked
-                    if t in TOOL_LABELS
-                )
+                badges_html = render_badges(tools_invoked, tools_failed)
                 st.markdown(badges_html, unsafe_allow_html=True)
 
             st.markdown(final_answer)
@@ -330,6 +349,7 @@ if user_input:
                     "content": final_answer,
                     "trace": trace_steps,
                     "tools_used": tools_invoked,
+                    "tools_failed": tools_failed,
                     "iterations": total_iterations,
                 }
             )
